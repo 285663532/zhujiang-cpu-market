@@ -122,6 +122,12 @@ def parse(path):
     with (HERE / "quote-font.json").open(encoding="utf-8") as file:
         patterns = json.load(file)
     digits = [[(digit, feature(signature)) for digit, signature in bucket] for bucket in patterns["digits"]]
+    model_digits = {}
+    for key, samples in patterns.get("model_digit_samples", {}).items():
+        model_digits[tuple(key.split("|"))] = [
+            default + [(digit, feature(pattern)) for digit, pattern in additions]
+            for default, additions in zip(digits, samples, strict=True)
+        ]
     suffixes = [(label, feature(signature)) for label, signature in patterns["suffixes"]]
     catalog = [(y, tuple(name), feature(signature)) for y, name, signature in patterns["models"]]
     entries = {}
@@ -135,11 +141,12 @@ def parse(path):
         possible = best_labels(signature_text, near)
         if possible[0][0] > .34 or (len(possible) > 1 and possible[1][0] - possible[0][0] < .055):
             continue
-        result = read_price(row, digits, suffixes)
+        identity = possible[0][1]
+        result = read_price(row, model_digits.get(identity, digits), suffixes)
         if result is None:
             continue
         price, condition = result
-        brand, model, packaging = possible[0][1]
+        brand, model, packaging = identity
         variant = packaging + {"拆机": " · 拆机", "全新": " · 全新"}.get(condition, "")
         key = (brand, model, variant)
         entries[key] = None if key in entries else dict(brand=brand, model=model, variant=variant, price=price)
