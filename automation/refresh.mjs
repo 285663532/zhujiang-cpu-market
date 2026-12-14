@@ -11,10 +11,10 @@ const payload=join(ROOT,'docs','quotes.json');
 const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date());
 const id=m=>[m.brand,m.model,m.variant].join('|');
 
-function curl(url, timeout=60){
+function curl(url, timeout=60, retries=2){
   const target=new URL(url);
   if(target.protocol!=='https:'||target.hostname!=='zenha.net') throw new Error('Unexpected source: '+target.origin);
-  const out=spawnSync(process.platform==='win32'?'curl.exe':'curl',['-fLsS','--location','--proto-redir','=https','--max-redirs','3','--retry','2','--retry-max-time',String(timeout*2),'--max-time',String(timeout),target.href],{windowsHide:true,maxBuffer:14000000});
+  const out=spawnSync(process.platform==='win32'?'curl.exe':'curl',['-fLsS','--http1.1','--location','--proto-redir','=https','--max-redirs','3','--retry',String(retries),'--retry-max-time',String(timeout*2),'--max-time',String(timeout),target.href],{windowsHide:true,maxBuffer:14000000});
   if(out.error||out.status!==0) throw Error('读取源站失败 '+target.href+' '+String(out.stderr||out.error||'').trim());
   return out.stdout;
 }
@@ -43,19 +43,35 @@ function monthArchive(month,through){
   const params=new URLSearchParams({search:"珠江路三大件报价",after:month+"-01T00:00:00",before:through+"T23:59:59",per_page:"100",_fields:"date,link,title"});
   return archiveReports(JSON.parse(curl(WP_POSTS+"?"+params,30).toString("utf8")),month,through);
 }
-function sourceImage(html) {
+function sourceImages(html) {
   const img=html.match(/class="entry-content[^>]*>[\s\S]{0,1500}?(<img\b[^>]+>)/i)?.[1];
   const source=img?.match(/\ssrc="([^"]+)"/)?.[1];
   if(!source) throw Error('文章中未找到报价表图片');
   const entries=[...(img.match(/\ssrcset="([^"]+)"/)?.[1]??'').matchAll(/(https?:\/\/[^\s,]+)\s+(\d+)w/g)];
-  const preferred=entries.sort((a,b)=>Math.abs(+a[2]-2450)-Math.abs(+b[2]-2450))[0]?.[1];
-  return new URL((preferred||source).replace(/^http:/,'https:')).href;
+  const images=entries.filter(item=>Number(item[2])>=1250).sort((a,b)=>Number(b[2])-Number(a[2])).map(item=>item[1]);
+  return [...new Set([source,...images].map(url=>new URL(url.replace(/^http:/,'https:')).href))];
 }
 function recognizeCpuTable(image){
   const engine=join(ROOT,'automation','quote_ocr.py');
   const result=spawnSync(process.env.MARKET_PYTHON||'python3',[engine,image],{encoding:'utf8',windowsHide:true,timeout:60000,maxBuffer:1200000});
   if(result.error||result.status!==0)throw Error((result.stderr||result.error?.message||'报价图片识别失败').trim());
   return JSON.parse(result.stdout);
+}
+async function collectQuotes(article,scratch,check){
+  const images=sourceImages(curl(article,35).toString('utf8'));
+  const failures=[];
+  for(const image of images){
+    try{
+      const bytes=curl(image,30,0);
+      const imageKey=createHash('sha256').update(bytes).digest('hex');
+      const file=join(scratch,imageKey+'.png');
+      await writeFile(file,bytes);
+      const quotes=recognizeCpuTable(file);
+      if(check)check(quotes);
+      return quotes;
+    }catch(error){failures.push(error.message);}
+  }
+  throw Error(failures.join('\n'));
 }
 async function read(path,fallback) {
   try{return JSON.parse(await readFile(path,'utf8'));}catch(e){if(e.code==='ENOENT')return fallback;throw e;}
@@ -84,19 +100,18 @@ async function run(){
     const imported=processed[date]===url;
     const inspect=verify&&date===verifiedDate;
     if(imported&&!inspect)continue;
-    const image=sourceImage(curl(url,35).toString('utf8'));
-    const bytes=curl(image), imageKey=createHash('sha256').update(bytes).digest('hex');
-    const file=join(scratch,imageKey+'.png');
-    await writeFile(file,bytes);
-    const quotes=recognizeCpuTable(file);
+    let check;
     if(imported){
       const old=new Map(previous.models.flatMap(m=>{const point=m.points.find(p=>p.date===date);return point?[[id(m),point.price]]:[];}));
-      const comparable=quotes.filter(m=>old.has(id(m)));
-      const matching=comparable.filter(m=>old.get(id(m))===m.price);
-      if(comparable.length<Math.min(25,old.size)||matching.length/comparable.length<.94)throw Error('云端读图与该日已核对的历史记录相差过大');
-      console.log('核对 '+date+' 原图：识别 '+quotes.length+' 条，与历史核对 '+matching.length+'/'+comparable.length+' 条一致');
-      continue;
+      check=quotes=>{
+        const comparable=quotes.filter(m=>old.has(id(m)));
+        const matching=comparable.filter(m=>old.get(id(m))===m.price);
+        if(comparable.length<Math.min(25,old.size)||matching.length/comparable.length<.94)throw Error('云端读图与该日已核对的历史记录相差过大');
+        console.log('核对 '+date+' 原图：识别 '+quotes.length+' 条，与历史核对 '+matching.length+'/'+comparable.length+' 条一致');
+      };
     }
+    const quotes=await collectQuotes(url,scratch,check);
+    if(imported)continue;
     for(const {price,...model} of quotes){
       const key=id(model), series=data.get(key)??{...model,points:[]};
       series.points=series.points.filter(point=>point.date!==date);
@@ -113,5 +128,5 @@ async function run(){
   console.log(models.length+" 个型号及包装组合，覆盖 "+Object.keys(processed).length+" 个报价日");
 }
 if(process.argv[1]&&fileURLToPath(import.meta.url).toLowerCase()===process.argv[1].toLowerCase())run().catch(error=>{console.error(error.message);process.exitCode=1;});
-export {archiveReports,links,sourceImage};
+export {archiveReports,links,sourceImages};
 
