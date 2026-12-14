@@ -57,12 +57,68 @@ function recognizeCpuTable(image){
   if(result.error||result.status!==0)throw Error((result.stderr||result.error?.message||'报价图片识别失败').trim());
   return JSON.parse(result.stdout);
 }
+const IMAGE_PART_BYTES=512*1024;
+const IMAGE_BYTES_LIMIT=14_000_000;
+
+async function imagePart(url,start,end,validator){
+  const headers={Range:'bytes='+start+'-'+end,'Accept-Encoding':'identity'};
+  if(validator) headers['If-Range']=validator;
+  let lastError;
+  for(let attempt=0;attempt<2;attempt++){
+    try{
+      const response=await fetch(url,{headers,redirect:'error',signal:AbortSignal.timeout(18000)});
+      if((response.status!==206&&response.status!==200)||Number(response.headers.get('content-length'))>IMAGE_BYTES_LIMIT){
+        await response.body?.cancel();
+        throw Error('分段下载 HTTP '+response.status);
+      }
+      const data=Buffer.from(await response.arrayBuffer());
+      if(!data.length||data.length>IMAGE_BYTES_LIMIT)throw Error('报价图片大小异常');
+      if(response.status===200){
+        if(start===0)return {data,total:data.length,end:data.length-1};
+        throw Error('分段下载期间报价图片发生变化');
+      }
+      const range=response.headers.get('content-range')?.match(/^bytes (\d+)-(\d+)\/(\d+)$/);
+      if(!range)throw Error('报价图片缺少有效的分段范围');
+      const [first,last,total]=range.slice(1).map(Number);
+      if(first!==start||last!==Math.min(end,total-1)||last-first+1!==data.length||total>IMAGE_BYTES_LIMIT)
+        throw Error('报价图片分段长度不一致');
+      const etag=response.headers.get('etag');
+      const identity=etag&&!etag.startsWith('W/')?etag:response.headers.get('last-modified');
+      if(validator&&identity!==validator)throw Error('分段下载期间报价图片发生变化');
+      return {data,total,end:last,validator:identity};
+    }catch(error){lastError=error;}
+  }
+  throw lastError;
+}
+
+async function downloadQuoteImage(url){
+  if(new URL(url).origin!=='https://zenha.net')throw Error('Invalid quote image origin');
+  try{
+    const head=await imagePart(url,0,IMAGE_PART_BYTES-1);
+    const parts=[head.data];
+    for(let start=head.end+1;start<head.total;start+=IMAGE_PART_BYTES*3){
+      const ranges=[];
+      for(let part=start;part<Math.min(head.total,start+IMAGE_PART_BYTES*3);part+=IMAGE_PART_BYTES)
+        ranges.push(imagePart(url,part,Math.min(part+IMAGE_PART_BYTES,head.total)-1,head.validator));
+      for(const chunk of await Promise.all(ranges)){
+        if(chunk.total!==head.total)throw Error('报价图片长度在下载过程中发生变化');
+        parts.push(chunk.data);
+      }
+    }
+    const image=Buffer.concat(parts);
+    if(image.length!==head.total)throw Error('报价图片下载不完整');
+    return image;
+  }catch{
+    return curl(url,105,0);
+  }
+}
+
 async function collectQuotes(article,scratch,check){
   const images=sourceImages(curl(article,35).toString('utf8'));
   const failures=[];
   for(const image of images){
     try{
-      const bytes=curl(image,30,0);
+      const bytes=await downloadQuoteImage(image);
       const imageKey=createHash('sha256').update(bytes).digest('hex');
       const file=join(scratch,imageKey+'.png');
       await writeFile(file,bytes);
