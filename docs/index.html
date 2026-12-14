@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#10151b"><title>珠江路 CPU 行情</title>
+<style>
+:root{color-scheme:dark;--bg:#10151b;--surface:#151c24;--line:#293440;--text:#e7edf4;--muted:#a0adbb;--accent:#68d9ff;--up:#ff8190;--down:#42d6a0;--mono:"Cascadia Mono","SFMono-Regular",Consolas,monospace}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 "Microsoft YaHei","PingFang SC",system-ui,sans-serif}button,input,select{font:inherit;color:inherit}button,select{cursor:pointer}a{color:var(--accent);text-underline-offset:4px}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,canvas:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.wrap{width:min(1400px,calc(100% - 72px));margin:auto}.top{border-bottom:1px solid var(--line)}.top .wrap{display:flex;justify-content:space-between;align-items:center;min-height:72px;gap:16px}.logo{display:flex;align-items:center;gap:12px;font-weight:700}.mark{width:36px;height:36px;position:relative;border:1px solid #376070;border-radius:9px;background:#182d38;display:grid;place-items:center}.mark i{display:block;width:19px;height:15px;background:var(--accent);clip-path:polygon(0 73%,28% 34%,50% 57%,82% 8%,100% 26%,53% 87%,30% 62%,12% 90%)}.status{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:14px}.status i{width:7px;height:7px;background:#ebb776;border-radius:50%}.status.live i{background:var(--down)}main{padding:40px 0 26px}.hero{display:flex;align-items:end;justify-content:space-between;gap:16px;margin-bottom:27px}.hero h1{font-size:clamp(33px,4vw,52px);letter-spacing:-.06em;line-height:1.14;margin:0 0 11px}.hero p{color:var(--muted);margin:0}.btn{background:#1b2530;border:1px solid #39495b;border-radius:7px;padding:8px 13px;white-space:nowrap;font-size:14px}.btn:hover{background:#253544}.notice{display:flex;justify-content:space-between;gap:12px;align-items:center;border:1px solid #34424f;border-left:3px solid #e6b777;background:#1a222b;border-radius:7px;padding:10px 13px;margin-bottom:15px;font-size:14px;color:#c4cfdb}.notice[hidden]{display:none}.notice strong{color:#f4c78d}.notice button{background:none;border:0;color:var(--accent);white-space:nowrap}.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(305px,34%);gap:14px}.panel{min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:11px}.chart-head{padding:23px 24px 13px;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}.brand{font-size:13px;color:var(--accent);font-weight:700;letter-spacing:.05em}.chart-head h2{font-size:26px;line-height:1.25;margin:5px 0 12px;overflow-wrap:anywhere}.price{font:700 34px/1.1 var(--mono);letter-spacing:-.07em}.move{font:600 14px var(--mono);margin-left:10px}.down{color:var(--down)}.up{color:var(--up)}.flat{color:var(--muted)}.quote-date{font-size:13px;color:var(--muted);margin:7px 0 0}.ranges,.filters{display:flex;gap:4px;align-items:center}.ranges{align-self:start}.tab{border:0;border-radius:5px;background:transparent;color:var(--muted);padding:6px 9px;font-size:14px;white-space:nowrap}.tab:hover{color:var(--text)}.tab.active{background:#243845;color:#9ae7ff}.plot{height:320px;margin:4px 18px 8px;position:relative}.plot canvas{width:100%;height:100%;display:block}.plot-note{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;color:var(--muted);text-align:center;padding:10px}.plot-note[hidden],.tooltip[hidden]{display:none}.tooltip{position:absolute;pointer-events:none;top:8px;background:#202e3c;border:1px solid #456079;border-radius:5px;padding:6px 9px;font:13px var(--mono);white-space:nowrap}.stats{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line)}.stats>div{padding:13px 15px;border-right:1px solid var(--line)}.stats>div:last-child{border:0}.stats small{color:var(--muted);font-size:13px;display:block}.stats b{font:600 16px var(--mono);display:block;margin-top:5px}.list-head{padding:19px 16px 12px}.list-head h2,.history h2{font-size:19px;margin:0}.search{margin-top:11px;background:#10161e;border:1px solid #354252;border-radius:6px;padding:8px 10px;width:100%;min-width:0;font-size:14px}.filters{margin-top:9px}.count{margin-left:auto;color:var(--muted);font-size:13px}.columns,.item{display:grid;grid-template-columns:minmax(0,1fr) minmax(64px,auto) minmax(67px,auto);gap:9px;align-items:center;text-align:left}.columns{padding:8px 14px;color:var(--muted);font-size:13px;background:#121921;border-block:1px solid var(--line)}.columns div:not(:first-child),.item span:not(:first-child){text-align:right}.rows{max-height:377px;overflow:auto}.item{width:100%;background:transparent;border:0;border-bottom:1px solid #25303b;border-left:2px solid transparent;padding:10px 14px 10px 12px}.item:hover,.item.selected{background:#1d2c37}.item.selected{border-left-color:var(--accent)}.item strong{display:block;font-size:14px;overflow-wrap:anywhere}.item small{display:block;color:var(--muted);font-size:12px}.item span:not(:first-child){font:13px var(--mono)}.history{margin-top:14px;overflow:hidden}.history-top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:15px 19px}.history-top a{font-size:14px}.history table{width:100%;border-collapse:collapse;text-align:left}.history th,.history td{padding:8px 18px;border-top:1px solid var(--line);font-size:14px}.history th{color:var(--muted);font-weight:500;background:#121921}.history td:nth-child(2),.history td:nth-child(3){font-family:var(--mono)}.empty{padding:18px;color:var(--muted);font-size:14px}.foot{color:var(--muted);font-size:13px;margin:17px 0 0}.foot a{white-space:nowrap}@media(max-width:930px){.wrap{width:calc(100% - 32px)}.grid{grid-template-columns:minmax(0,1fr) 300px}.chart-head{padding-inline:15px}.stats>div{padding-inline:9px}}@media(max-width:700px){main{padding-top:25px}.top .wrap{min-height:60px}.hero{align-items:start}.grid{grid-template-columns:minmax(0,1fr)}.plot{height:245px;margin-inline:8px}.chart-head{padding-top:16px}.rows{max-height:292px}}@media(max-width:420px){.wrap{width:calc(100% - 22px)}.hero{flex-wrap:wrap}.history th,.history td{padding-inline:8px}.status{font-size:12px}.logo{font-size:14px}.notice{align-items:start}.stats b{font-size:14px}}
+.coverage{margin-top:14px;padding:15px 18px 18px}.coverage-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}.coverage h2{font-size:19px;margin:0}.coverage select{border:1px solid #3a4a5a;border-radius:6px;background:#18242f;padding:5px 12px;font-size:14px}.coverage p{color:var(--muted);font-size:14px;margin:8px 0 13px}.calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.calendar .weekday{text-align:center;color:var(--muted);font-size:13px;padding:2px}.calendar .day{min-width:0;color:#c0cad6;background:#131b23;border:1px solid #2b3742;border-radius:5px;padding:6px;text-align:center;text-decoration:none;font-size:14px}.calendar .day.posted{color:#a7eaff;background:#1a303b;border-color:#355b6a}.calendar .day.posted:hover{text-decoration:underline;background:#23424f}.calendar .day small{display:block;font-size:12px;white-space:nowrap}.history-scroll{max-height:380px;overflow:auto}.history th{position:sticky;top:0}@media(max-width:500px){.coverage{padding-inline:10px}.calendar{gap:3px}.calendar .day{padding:4px 1px}.calendar .day small{font-size:11px}}</style></head><body>
+<header class="top"><div class="wrap"><div class="logo"><div class="mark" aria-hidden="true"><i></i></div>珠江路行情</div><div class="status" id="status" role="status"><i></i><span>读取报价</span></div></div></header>
+<main class="wrap"><section class="hero"><div><h1>CPU 价格行情</h1><p>追踪振华网珠江路报价 · 人民币 / 元</p></div><button class="btn" id="refresh">刷新报价</button></section>
+<div class="notice" id="notice" hidden><span id="notice-text"></span><button id="mode"></button></div>
+<section class="grid">
+<div class="panel"><div class="chart-head"><div><div id="brand" class="brand">CPU</div><h2 id="model">等待报价</h2><span class="price" id="price">—</span><span id="delta" class="move"></span><p class="quote-date" id="date"></p></div><div class="ranges" aria-label="图表时间范围" id="ranges"></div></div>
+<div class="plot" id="plot"><canvas tabindex="0" id="chart" aria-label="每日 CPU 价格走势图，可用左右方向键浏览报价"></canvas><div class="plot-note" id="plot-note" hidden></div><div class="tooltip" id="tip" hidden></div></div>
+<div class="stats"><div><small>区间最高</small><b id="high">—</b></div><div><small>区间最低</small><b id="low">—</b></div><div><small>区间涨跌</small><b id="period">—</b></div><div><small>报价天数</small><b id="points">—</b></div></div></div>
+<aside class="panel"><div class="list-head"><h2>型号列表</h2><input class="search" id="search" type="search" aria-label="搜索 CPU 型号" placeholder="搜索型号，例如 9800X3D"><div class="filters" id="filters" aria-label="按品牌过滤"></div></div><div class="columns"><div>型号</div><div>最新价</div><div>涨跌幅</div></div><div id="rows" class="rows"></div></aside>
+</section>
+<section class="panel coverage" id="coverage" hidden><div class="coverage-head"><h2>月度报价日历</h2><select id="coverage-month" aria-label="选择报价月份"></select></div><p id="coverage-summary" aria-live="polite"></p><div class="calendar" id="calendar" aria-label="报价日历"></div></section>
+<section class="panel history"><div class="history-top"><h2>历史报价</h2><a id="source" target="_blank" rel="noopener">振华网原始报价</a></div><div class="history-scroll" tabindex="0" aria-label="型号历史报价"><table><thead><tr><th>报价日期</th><th>报价（元）</th><th>较上次</th><th>来源</th></tr></thead><tbody id="history"></tbody></table></div></section>
+<p class="foot">涨跌按同型号、同包装的相邻有效报价计算。仅展示可识别的价格，缺报日期留空。<span id="last-check"></span></p></main>
+<script>
+'use strict';
+const SOURCE='https://zenha.net/tag/%E7%8F%A0%E6%B1%9F%E8%B7%AF%E4%B8%89%E5%A4%A7%E4%BB%B6%E6%8A%A5%E4%BB%B7/';
+const by=id=>document.getElementById(id), DAY=86400000;
+const format=new Intl.NumberFormat('zh-CN',{maximumFractionDigits:2});
+const ranges=[['7日',7],['30日',30],['90日',90],['全部',0]], brands=['全部','AMD','Intel'];
+const demoModels=[['AMD','Ryzen 7 9800X3D','盒装',3199],['AMD','Ryzen 7 7800X3D','盒装',2249],['Intel','Core i5-14600KF','散片',1149],['AMD','Ryzen 5 9600X','散片',1029],['Intel','Core Ultra 7 265K','盒装',2169],['Intel','Core i5-13400F','盒装',819],['AMD','Ryzen 9 9950X','盒装',3699],['AMD','Ryzen 5 7500F','散片',629]];
+const swing=[0,18,10,44,37,28,52,45,26,33,88,73,52,38,51,62,44,20,25,39,7,-12,-18,-6,-25,-30,-18,-36,-40,-62];
+const demo={models:demoModels.map(([brand,model,variant,base],i)=>({brand,model,variant,points:swing.map((n,k)=>({date:new Date(Date.UTC(2026,8,1)+k*DAY).toISOString().slice(0,10),price:base+Math.round((i%3===1?-1:1)*n*(1-i*.085)+(i===0?0:Math.sin(k+i)*12))})).filter((_,k)=>![4,12,20].includes(k))}))};
+const embedded=null;
+let data=embedded??{models:[]}, sample=false, brand='全部', days=30, chosen='', hover=null, visible=[], layout=null, checked=null;
+let fetchError=false, selectedMonth='';
+const key=m=>[m.brand,m.model,m.variant].join('|'), current=()=> (sample?demo:data).models;
+const change=(a,b)=>b==null?null:(a-b)/b*100, arrow=n=>n>0?'▲ ':n<0?'▼ ':'', sign=n=>n>0?'+':'', direction=n=>n>0?'up':n<0?'down':'flat';
+const pct=n=>n==null?'—':sign(n)+n.toFixed(2)+'%';
+const cny=n=>Number.isFinite(n)?'¥'+format.format(n):'—';
+const safeUrl=url=>typeof url==='string'&&/^https?:\/\/(www\.)?zenha\.net(?:\/|$)/i.test(url)?url:SOURCE;
+function node(tag,value,cls){ const element=document.createElement(tag); if(value!==null) element.textContent=value; if(cls) element.className=cls; return element; }
+function tabs(host,items,selected,label,onClick){
+ host.replaceChildren();
+ for(const item of items){const b=node('button',label(item),'tab'+(item===selected?' active':'')); b.type='button';b.setAttribute('aria-pressed',item===selected);b.onclick=()=>onClick(item);host.append(b);}
+}
+function render(){
+ const models=current(), model=models.find(m=>key(m)===chosen)||models.find(m=>m.model==='Ryzen 7 9800X3D'&&m.variant==='散片')||models[0]; if(model) chosen=key(model);
+ const points=model?.points??[], last=points.at(-1), previous=points.at(-2), move=last&&previous?last.price-previous.price:null;
+ const latest=data.models.map(m=>m.points.at(-1)?.date).filter(Boolean).sort().at(-1);
+ by('status').classList.toggle('live',Boolean(latest)&&!sample&&!fetchError);
+ by('status').querySelector('span').textContent=sample?'示例模式':latest?'最新报价 '+latest:'等待读取源站';
+ by('notice').hidden=!sample&&Boolean(latest)&&!fetchError&&(!data.update||data.update.status==='ok');
+ const notice=by('notice-text');notice.replaceChildren();
+ notice.append(node('strong', sample?'示例数据':latest?'更新状态':'暂无已核实报价'),document.createTextNode(sample?' · 用于预览图表交互。':latest?' · 本次检查未能确认新报价，正在显示已保存的历史。':' · 可切换到示例数据体验行情页面。'));
+ by('mode').textContent=sample?'返回实际行情':latest?'查看示例':'查看示例行情';
+ by('brand').textContent=model?[model.brand,model.variant].filter(Boolean).join(' · '):'CPU';by('model').textContent=model?.model??'等待报价';
+ by('price').textContent=cny(last?.price);by('delta').textContent=move==null?'':arrow(move)+sign(move)+format.format(move)+' ('+pct(change(last.price,previous.price))+')';by('delta').className='move '+direction(move);
+ by('date').textContent=last?(sample?'示例日期 ':'报价日期 ')+last.date:'';
+ by('source').href=safeUrl(last?.url);
+ by('last-check').textContent=checked?' 数据检查时间 '+new Intl.DateTimeFormat('zh-CN',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Shanghai'}).format(checked)+'（北京时间）。':'';
+ const cutoff=last?Date.parse(last.date)-(days-1)*DAY:0; visible=days?points.filter(p=>Date.parse(p.date)>=cutoff):points;
+ const values=visible.map(p=>p.price), first=visible[0];
+ by('high').textContent=cny(values.length?Math.max(...values):null);by('low').textContent=cny(values.length?Math.min(...values):null);
+ const period=visible.length>1?change(last.price,first.price):null;
+ by('period').textContent=pct(period);by('period').className=direction(period);by('points').textContent=String(visible.length);
+ tabs(by('ranges'),ranges.map(x=>x[1]),days,x=>ranges.find(y=>y[1]===x)[0],x=>{days=x;hover=null;render();});
+ renderList();renderCalendar();renderHistory(points);draw();
+}
+function renderList(){
+ const query=by('search').value.toLowerCase().replace(/\s/g,'');
+ const models=current().filter(m=>(brand==='全部'||m.brand===brand)&&[m.brand,m.model,m.variant].join('').toLowerCase().replace(/\s/g,'').includes(query));
+ tabs(by('filters'),brands,brand,x=>x,x=>{brand=x;renderList();});by('filters').append(node('span',models.length+' 个','count'));
+ const rows=by('rows'), oldScroll=rows.scrollTop;rows.replaceChildren();
+ if(!models.length)rows.append(node('div',query?'没有匹配的型号':'暂无报价型号','empty'));
+ for(const m of models){const a=m.points.at(-1),b=m.points.at(-2),diff=change(a.price,b?.price);
+ const entry=node('button',null,'item'+(chosen===key(m)?' selected':''));entry.type='button';entry.setAttribute('aria-pressed',chosen===key(m));
+ const name=node('span',null);name.append(node('strong',m.model),node('small',[m.brand,m.variant].filter(Boolean).join(' · ')));
+ entry.append(name,node('span',cny(a.price)),node('span',pct(diff),direction(diff)));
+ entry.onclick=()=>{chosen=key(m);hover=null;render();};rows.append(entry);}
+ rows.scrollTop=oldScroll;
+}
+function renderCalendar(){
+ const container=by('coverage'), monthSelect=by('coverage-month'), grid=by('calendar');
+ const audits=data.coverage??{}, posted=data.processed??{};
+ const months=[...new Set([...Object.keys(audits),...Object.keys(posted).map(date=>date.slice(0,7))])].sort().reverse();
+ container.hidden=sample||!months.length;
+ if(container.hidden)return;
+ if(!months.includes(selectedMonth)) selectedMonth=months[0];
+ if(monthSelect.children.length!==months.length||monthSelect.children[0]?.value!==months[0]){
+  monthSelect.replaceChildren(...months.map(month=>{const [year,number]=month.split('-');const option=node('option',year+' 年 '+Number(number)+' 月');option.value=month;return option;}));
+ }
+ monthSelect.value=selectedMonth;
+ const monthStart=new Date(selectedMonth+'-01T00:00:00Z'), audit=audits[selectedMonth];
+ const reported=new Set(audit?.reports??[]);
+ const monthPosts=Object.keys(posted).filter(date=>date.startsWith(selectedMonth)).sort();
+ const through=[audit?.through,monthPosts.at(-1)].filter(Boolean).sort().at(-1);
+ const length=Number(through?.slice(8,10)??0);
+ const available=monthPosts.length;
+ const unreported=Array.from({length},(_,i)=>selectedMonth+'-'+String(i+1).padStart(2,'0')).filter(date=>audit?.through>=date&&!reported.has(date)&&!posted[date]).length;
+ by('coverage-summary').textContent=(through?'截至 '+through+' · ':'')+available+' 天已录入'+(audit?' · '+unreported+' 天未查到源站报价':'')+'。点击有报价的日期查看原文。';
+ grid.replaceChildren(...['一','二','三','四','五','六','日'].map(day=>node('div','周'+day,'weekday')));
+ for(let i=0;i<(monthStart.getUTCDay()+6)%7;i++) grid.append(node('span',null));
+ for(let i=1;i<=length;i++){
+  const date=selectedMonth+'-'+String(i).padStart(2,'0');
+  const url=posted[date];
+  const status=url?'有报价':reported.has(date)?'待录入':audit?.through>=date?'无报价':'待核对';
+  const day=node(url?'a':'div',i,'day'+(url?' posted':''));
+  day.setAttribute('aria-label',date+' '+status);
+  if(url){day.href=safeUrl(url);day.target='_blank';day.rel='noopener';}
+  day.append(node('small',status));grid.append(day);
+ }
+}
+by('coverage-month').onchange=event=>{selectedMonth=event.target.value;renderCalendar();};
+function renderHistory(points){
+ const body=by('history');body.replaceChildren();
+ if(!points.length){const tr=node('tr',null),td=node('td','暂无历史报价','empty');td.colSpan=4;tr.append(td);body.append(tr);}
+ for(let i=points.length-1;i>=0;i--){const p=points[i],before=points[i-1],diff=before?p.price-before.price:null;
+ const tr=node('tr',null),src=node('td',sample?'示例':'—');
+ if(!sample&&p.url){const a=node('a','查看原文');a.href=safeUrl(p.url);a.target='_blank';a.rel='noopener';src.replaceChildren(a);}
+ tr.append(node('td',p.date),node('td',cny(p.price)),node('td',diff==null?'—':sign(diff)+format.format(diff),direction(diff)),src);body.append(tr);}
+}
+function draw(){
+ const canvas=by('chart'),box=canvas.getBoundingClientRect(),w=box.width,h=box.height,dpr=window.devicePixelRatio||1;
+ if(w<100||h<60) return;
+ canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+ const ctx=canvas.getContext('2d');ctx.scale(dpr,dpr);
+ const left=12,right=w-64,top=15,bottom=h-33,values=visible.map(p=>p.price);
+ const dates=visible.map(p=>Date.parse(p.date)), end=dates.at(-1)??0, start=days?end-(days-1)*DAY:(dates[0]??0);
+ const max=values.length?Math.max(...values):100,min=values.length?Math.min(...values):0;
+ const pad=Math.max(10,(max-min)*.12), hi=max+pad,lo=Math.max(0,min-pad);
+ const x=i=>end===start?(left+right)/2:left+(dates[i]-start)*(right-left)/(end-start);
+ const y=p=>bottom-(p-lo)*(bottom-top)/(hi-lo);
+ layout={x,w,left,right};ctx.font='12px Consolas, monospace';ctx.textBaseline='middle';
+ for(let i=0;i<=4;i++){const yy=top+(bottom-top)*i/4;ctx.strokeStyle='#293441';ctx.beginPath();ctx.moveTo(left,yy);ctx.lineTo(right,yy);ctx.stroke();if(values.length){ctx.fillStyle='#a0adbb';ctx.fillText(format.format(Math.round(hi-(hi-lo)*i/4)),right+8,yy);}}
+ const ticks=w<370?3:5;
+ for(let i=0;i<ticks;i++){const ratio=i/(ticks-1),xx=left+(right-left)*ratio;ctx.strokeStyle='#232e39';ctx.beginPath();ctx.moveTo(xx,top);ctx.lineTo(xx,bottom);ctx.stroke();if(values.length&&(end!==start||i===Math.floor(ticks/2))){ctx.fillStyle='#a0adbb';const date=new Date(start+(end-start)*ratio).toISOString().slice(5,10);ctx.fillText(date,Math.max(0,xx-16),bottom+16);}}
+ by('plot-note').hidden=Boolean(values.length);by('plot-note').textContent='暂无价格记录';
+ if(!values.length){by('tip').hidden=true;return;}
+ const segments=[];
+ values.forEach((p,i)=>{if(!i||dates[i]-dates[i-1]>DAY)segments.push([]);segments.at(-1).push([x(i),y(p)]);});
+ const fill=ctx.createLinearGradient(0,top,0,bottom);fill.addColorStop(0,'#40bcdf44');fill.addColorStop(1,'#40bcdf04');
+ for(const segment of segments){const first=segment[0],last=segment.at(-1);
+ if(segment.length>1){ctx.beginPath();ctx.moveTo(...first);for(const point of segment.slice(1))ctx.lineTo(...point);ctx.lineTo(last[0],bottom);ctx.lineTo(first[0],bottom);ctx.closePath();ctx.fillStyle=fill;ctx.fill();
+ ctx.beginPath();ctx.moveTo(...first);for(const point of segment.slice(1))ctx.lineTo(...point);ctx.strokeStyle='#65d9f6';ctx.lineWidth=2;ctx.stroke();}
+ else{ctx.beginPath();ctx.arc(...first,2.6,0,Math.PI*2);ctx.fillStyle='#65d9f6';ctx.fill();}}
+ const last=values.at(-1), yy=y(last);ctx.strokeStyle='#55879a';ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(x(values.length-1),yy);ctx.lineTo(right,yy);ctx.stroke();ctx.setLineDash([]);
+ ctx.fillStyle='#9ae7ff';ctx.beginPath();ctx.arc(x(values.length-1),yy,3,0,Math.PI*2);ctx.fill();
+ const tip=by('tip');tip.hidden=hover==null||!visible[hover];
+ if(!tip.hidden){const xx=x(hover), p=visible[hover];ctx.strokeStyle='#7791a1';ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(xx,top);ctx.lineTo(xx,bottom);ctx.stroke();ctx.setLineDash([]);ctx.beginPath();ctx.arc(xx,y(p.price),4,0,Math.PI*2);ctx.fill();tip.textContent=p.date+'  '+cny(p.price);tip.style.left=Math.min(Math.max(0,xx+10),w-tip.offsetWidth)+'px';}
+}
+const chart=by('chart');
+chart.addEventListener('pointermove',event=>{if(!layout||!visible.length)return;const px=event.clientX-chart.getBoundingClientRect().left;hover=visible.reduce((best,_,i)=>Math.abs(layout.x(i)-px)<Math.abs(layout.x(best)-px)?i:best,0);draw();});
+chart.addEventListener('pointerleave',()=>{hover=null;draw();});
+chart.addEventListener('keydown',event=>{if(!visible.length||!['ArrowLeft','ArrowRight'].includes(event.key))return;event.preventDefault();hover=Math.min(visible.length-1,Math.max(0,hover==null?visible.length-1:hover+(event.key==='ArrowLeft'?-1:1)));draw();});
+chart.addEventListener('blur',()=>{hover=null;draw();});
+new ResizeObserver(draw).observe(by('plot'));
+by('mode').onclick=()=>{sample=!sample;brand='全部';chosen='';hover=null;by('search').value='';render();};
+by('search').addEventListener('input',renderList);
+function read(candidate){if(!candidate||!Array.isArray(candidate.models)) throw Error('报价格式错误');return {...candidate,models:candidate.models.filter(m=>m&&typeof m.model==='string'&&Array.isArray(m.points)).map(m=>({...m,points:m.points.filter(p=>p&&/^\d{4}-\d{2}-\d{2}$/.test(p.date)&&Number.isFinite(p.price)&&p.price>0).sort((a,b)=>a.date.localeCompare(b.date))})).filter(m=>m.points.length)};}
+async function refresh(initial=false){
+ const button=by('refresh');button.disabled=true;button.textContent='读取中…';
+ try{
+  if(location.protocol!=='file:'){
+   const response=await fetch('./quotes.json',{cache:'no-store'});if(!response.ok)throw Error('报价文件无法读取');
+   data=read(await response.json());checked=data.update?.checkedAt?new Date(data.update.checkedAt):null;if(checked&&!Number.isFinite(+checked))checked=null;
+  }
+  if(location.protocol==='file:'&&embedded?.update?.checkedAt)checked=new Date(embedded.update.checkedAt);
+  fetchError=false;if(initial)sample=!data.models.length;
+ }catch{fetchError=true;if(initial)sample=!data.models.length;}
+ finally{button.disabled=false;button.textContent='刷新报价';render();}
+}
+by('refresh').onclick=()=>location.protocol==='file:'?location.reload():refresh();refresh(true);
+</script></body></html>
