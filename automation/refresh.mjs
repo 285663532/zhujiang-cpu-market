@@ -1,0 +1,117 @@
+import { createHash } from 'node:crypto';
+import { readFile, writeFile, rename, mkdir } from 'node:fs/promises';
+import {join} from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {spawnSync} from 'node:child_process';
+
+const ROOT=fileURLToPath(new URL('../',import.meta.url));
+const TAG='https://zenha.net/tag/'+encodeURIComponent('珠江路三大件报价')+'/';
+const WP_POSTS="https://zenha.net/wp-json/wp/v2/posts";
+const payload=join(ROOT,'docs','quotes.json');
+const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date());
+const id=m=>[m.brand,m.model,m.variant].join('|');
+
+function curl(url, timeout=60){
+  const target=new URL(url);
+  if(target.protocol!=='https:'||target.hostname!=='zenha.net') throw new Error('Unexpected source: '+target.origin);
+  const out=spawnSync(process.platform==='win32'?'curl.exe':'curl',['-fLsS','--location','--proto-redir','=https','--max-redirs','3','--retry','2','--retry-max-time',String(timeout*2),'--max-time',String(timeout),target.href],{windowsHide:true,maxBuffer:14000000});
+  if(out.error||out.status!==0) throw Error('读取源站失败 '+target.href+' '+String(out.stderr||out.error||'').trim());
+  return out.stdout;
+}
+function links(html) {
+  const found=new Map();
+  for(const m of html.matchAll(/<h2\b[^>]*wp-block-post-title[^>]*>\s*<a\s+href="([^"]+)"[^>]*>\s*(\d{1,2})月(\d{1,2})日[^<]*三大件报价/giu)){
+    const date=new URL(m[1]).pathname.match(/^\/(\d{4})\/(\d{2})\/(\d{2})\//)?.slice(1);
+    if(date&&+date[1]===+m[2]&&+date[2]===+m[3]&&!found.has(date.join('-')))found.set(date.join('-'),m[1]);
+  }
+  return [...found].map(([date,url])=>({date,url}));
+}
+function archiveReports(posts,month,through){
+  if(!Array.isArray(posts)||posts.length>=100) throw Error("报价归档清单不可用");
+  const reports=new Map();
+  for(const post of posts){
+    const date=post?.date?.slice(0,10), title=post?.title?.rendered, url=post?.link;
+    if(!date?.startsWith(month)||date>through||typeof title!=="string"||typeof url!=="string")continue;
+    const [year,number,day]=date.split("-");
+    const parsed=new URL(url);
+    if(parsed.protocol!=="https:"||parsed.hostname!=="zenha.net"||!parsed.pathname.startsWith("/"+year+"/"+number+"/"+day+"/"))continue;
+    if(new RegExp("^"+Number(number)+"月"+Number(day)+"日[^<]*三大件报价").test(title)&&!reports.has(date))reports.set(date,url);
+  }
+  return [...reports].map(([date,url])=>({date,url}));
+}
+function monthArchive(month,through){
+  const params=new URLSearchParams({search:"珠江路三大件报价",after:month+"-01T00:00:00",before:through+"T23:59:59",per_page:"100",_fields:"date,link,title"});
+  return archiveReports(JSON.parse(curl(WP_POSTS+"?"+params,30).toString("utf8")),month,through);
+}
+function sourceImage(html) {
+  const img=html.match(/class="entry-content[^>]*>[\s\S]{0,1500}?(<img\b[^>]+>)/i)?.[1];
+  const source=img?.match(/\ssrc="([^"]+)"/)?.[1];
+  if(!source) throw Error('文章中未找到报价表图片');
+  const entries=[...(img.match(/\ssrcset="([^"]+)"/)?.[1]??'').matchAll(/(https?:\/\/[^\s,]+)\s+(\d+)w/g)];
+  const preferred=entries.sort((a,b)=>Math.abs(+a[2]-2450)-Math.abs(+b[2]-2450))[0]?.[1];
+  return new URL((preferred||source).replace(/^http:/,'https:')).href;
+}
+function recognizeCpuTable(image){
+  const engine=join(ROOT,'automation','quote_ocr.py');
+  const result=spawnSync(process.env.MARKET_PYTHON||'python3',[engine,image],{encoding:'utf8',windowsHide:true,timeout:60000,maxBuffer:1200000});
+  if(result.error||result.status!==0)throw Error((result.stderr||result.error?.message||'报价图片识别失败').trim());
+  return JSON.parse(result.stdout);
+}
+async function read(path,fallback) {
+  try{return JSON.parse(await readFile(path,'utf8'));}catch(e){if(e.code==='ENOENT')return fallback;throw e;}
+}
+async function replace(path,text) {
+  const temp=path+'.tmp';
+  await writeFile(temp,text); await rename(temp,path);
+}
+async function run(){
+  const previous=await read(payload,{models:[],processed:{}});
+  const processed={...previous.processed}, coverage={...previous.coverage};
+  const data=new Map(previous.models.map(model=>[id(model),model]));
+  const month=today.slice(0,7);
+  const tagReports=links(curl(TAG,35).toString("utf8")).filter(report=>report.date<=today);
+  const archive=monthArchive(month,today);
+  if(!tagReports.length&&!archive.length)throw Error("未找到可核对的源站报价文章");
+  const reports=new Map(archive.map(report=>[report.date,report.url]));
+  for(const {date,url} of tagReports)reports.set(date,url);
+  const currentMonth=[...reports.keys()].filter(date=>date.startsWith(month)).sort();
+  if(currentMonth.length||!Object.keys(processed).some(date=>date.startsWith(month))) coverage[month]={through:today,reports:currentMonth};
+  const scratch=join(ROOT,".cache");
+  await mkdir(scratch,{recursive:true});
+  const verify=process.argv.includes('--verify-ocr');
+  const verifiedDate=[...reports.keys()].sort().at(-1);
+  for(const [date,url] of [...reports].sort(([a],[b])=>a.localeCompare(b))){
+    const imported=processed[date]===url;
+    const inspect=verify&&date===verifiedDate;
+    if(imported&&!inspect)continue;
+    const image=sourceImage(curl(url,35).toString('utf8'));
+    const bytes=curl(image), imageKey=createHash('sha256').update(bytes).digest('hex');
+    const file=join(scratch,imageKey+'.png');
+    await writeFile(file,bytes);
+    const quotes=recognizeCpuTable(file);
+    if(imported){
+      const old=new Map(previous.models.flatMap(m=>{const point=m.points.find(p=>p.date===date);return point?[[id(m),point.price]]:[];}));
+      const comparable=quotes.filter(m=>old.has(id(m)));
+      const matching=comparable.filter(m=>old.get(id(m))===m.price);
+      if(comparable.length<Math.min(25,old.size)||matching.length/comparable.length<.94)throw Error('云端读图与该日已核对的历史记录相差过大');
+      console.log('核对 '+date+' 原图：识别 '+quotes.length+' 条，与历史核对 '+matching.length+'/'+comparable.length+' 条一致');
+      continue;
+    }
+    for(const {price,...model} of quotes){
+      const key=id(model), series=data.get(key)??{...model,points:[]};
+      series.points=series.points.filter(point=>point.date!==date);
+      series.points.push({date,price,url});
+      data.set(key,series);
+    }
+    processed[date]=url;
+    console.log(date+" "+quotes.length+" 条 CPU 报价");
+  }
+  const models=[...data.values()].sort((a,b)=>a.brand.localeCompare(b.brand)||a.model.localeCompare(b.model,"en",{numeric:true})||a.variant.localeCompare(b.variant));
+  if(!models.length)throw Error("没有可发布的报价");
+  for(const model of models)model.points.sort((a,b)=>a.date.localeCompare(b.date));
+  await replace(payload,JSON.stringify({models,processed,coverage,update:{checkedAt:new Date().toISOString(),status:"ok",...(process.env.GITHUB_ACTIONS==="true"?{collector:"github-actions"}:{})}})+"\n");
+  console.log(models.length+" 个型号及包装组合，覆盖 "+Object.keys(processed).length+" 个报价日");
+}
+if(process.argv[1]&&fileURLToPath(import.meta.url).toLowerCase()===process.argv[1].toLowerCase())run().catch(error=>{console.error(error.message);process.exitCode=1;});
+export {archiveReports,links,sourceImage};
+
