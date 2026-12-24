@@ -68,9 +68,9 @@ def digit_signature(row, index):
     return signature(row.crop((start, 2, end, row.height - 1)), (8, 12))
 
 
-def suffix_signature(row, length):
+def suffix_signature(row, length, cell_end=518):
     start = digits_start(length)
-    suffix = row.crop((start, 0, 518, row.height))
+    suffix = row.crop((start, 0, cell_end, row.height))
     bounds = suffix.getbbox()
     if not bounds:
         return ""
@@ -88,7 +88,7 @@ def best_labels(encoded, samples):
     return sorted((score, label) for label, score in scores.items())
 
 
-def read_price(row, digits, suffixes):
+def read_price(row, digits, suffixes, cell_end=518):
     leading = []
     for index in range(4):
         glyph = digit_signature(row, index)
@@ -103,7 +103,7 @@ def read_price(row, digits, suffixes):
         price = int("".join(digit for _, digit in leading[:length]))
         if price < 10:
             continue
-        mark = suffix_signature(row, length)
+        mark = suffix_signature(row, length, cell_end)
         suffix_cost, condition = 0, ""
         if mark:
             marks = best_labels(mark, suffixes)
@@ -118,31 +118,64 @@ def read_price(row, digits, suffixes):
     return choices[0][1:]
 
 
+
+def match_profile(rows, profiles):
+    for profile in profiles:
+        if len(rows) != len(profile["models"]):
+            continue
+        for index in profile["anchors"]:
+            _, row = rows[index]
+            observed = feature(model_signature(row))
+            samples = profile["models"][index][1]
+            if min(distance(observed, feature(sample)) for sample in samples) > .23:
+                break
+        else:
+            return profile
+    return None
+
+
+def identify_rows(rows, patterns, profile):
+    if profile:
+        for (_, row), template in zip(rows, profile["models"], strict=True):
+            if template is None:
+                continue
+            name, samples = template
+            observed = feature(model_signature(row))
+            if min(distance(observed, feature(sample)) for sample in samples) <= .3:
+                yield row, tuple(name)
+        return
+
+    catalog = [(y, tuple(name), feature(sample)) for y, name, sample in patterns["models"]]
+    for y, row in rows:
+        observed = model_signature(row)
+        if not observed:
+            continue
+        near = [(name, sample) for anchor, name, sample in catalog if abs(y - anchor) <= 10]
+        if not near:
+            continue
+        possible = best_labels(observed, near)
+        if possible[0][0] <= .34 and (len(possible) == 1 or possible[1][0] - possible[0][0] >= .055):
+            yield row, possible[0][1]
+
 def parse(path):
     with (HERE / "quote-font.json").open(encoding="utf-8") as file:
         patterns = json.load(file)
-    digits = [[(digit, feature(signature)) for digit, signature in bucket] for bucket in patterns["digits"]]
+    rows = load_rows(path)
+    profile = match_profile(rows, patterns.get("layout_profiles", []))
+    templates = profile or patterns
+    digits = [[(digit, feature(sample)) for digit, sample in bucket] for bucket in templates["digits"]]
     model_digits = {}
-    for key, samples in patterns.get("model_digit_samples", {}).items():
-        model_digits[tuple(key.split("|"))] = [
-            default + [(digit, feature(pattern)) for digit, pattern in additions]
-            for default, additions in zip(digits, samples, strict=True)
-        ]
-    suffixes = [(label, feature(signature)) for label, signature in patterns["suffixes"]]
-    catalog = [(y, tuple(name), feature(signature)) for y, name, signature in patterns["models"]]
+    if not profile:
+        for key, samples in patterns.get("model_digit_samples", {}).items():
+            model_digits[tuple(key.split("|"))] = [
+                default + [(digit, feature(pattern)) for digit, pattern in additions]
+                for default, additions in zip(digits, samples, strict=True)
+            ]
+    suffixes = [(label, feature(sample)) for label, sample in templates["suffixes"]]
+    cell_end = templates.get("price_cell_end", 518)
     entries = {}
-    for y, row in load_rows(path):
-        signature_text = model_signature(row)
-        if not signature_text:
-            continue
-        near = [(name, pattern) for anchor, name, pattern in catalog if abs(y - anchor) <= 10]
-        if not near:
-            continue
-        possible = best_labels(signature_text, near)
-        if possible[0][0] > .34 or (len(possible) > 1 and possible[1][0] - possible[0][0] < .055):
-            continue
-        identity = possible[0][1]
-        result = read_price(row, model_digits.get(identity, digits), suffixes)
+    for row, identity in identify_rows(rows, patterns, profile):
+        result = read_price(row, model_digits.get(identity, digits), suffixes, cell_end)
         if result is None:
             continue
         price, condition = result

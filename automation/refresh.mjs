@@ -140,17 +140,19 @@ async function run(){
   const previous=await read(payload,{models:[],processed:{}});
   const processed={...previous.processed}, coverage={...previous.coverage};
   const data=new Map(previous.models.map(model=>[id(model),model]));
-  const month=today.slice(0,7);
-  const tagReports=links(curl(TAG,35).toString("utf8")).filter(report=>report.date<=today);
-  const archive=monthArchive(month,today);
+  const verify=process.argv.includes('--verify-ocr');
+  const requestedDate=previous.update?.publishThrough;
+  const through=verify&&/^\d{4}-\d{2}-\d{2}$/.test(requestedDate??'')&&requestedDate<today?requestedDate:today;
+  const month=through.slice(0,7);
+  const tagReports=links(curl(TAG,35).toString("utf8")).filter(report=>report.date<=through);
+  const archive=monthArchive(month,through);
   if(!tagReports.length&&!archive.length)throw Error("未找到可核对的源站报价文章");
   const reports=new Map(archive.map(report=>[report.date,report.url]));
   for(const {date,url} of tagReports)reports.set(date,url);
   const currentMonth=[...reports.keys()].filter(date=>date.startsWith(month)).sort();
-  if(currentMonth.length||!Object.keys(processed).some(date=>date.startsWith(month))) coverage[month]={through:today,reports:currentMonth};
+  if(currentMonth.length||!Object.keys(processed).some(date=>date.startsWith(month))) coverage[month]={through,reports:currentMonth};
   const scratch=join(ROOT,".cache");
   await mkdir(scratch,{recursive:true});
-  const verify=process.argv.includes('--verify-ocr');
   const verifiedDate=[...reports.keys()].sort().at(-1);
   for(const [date,url] of [...reports].sort(([a],[b])=>a.localeCompare(b))){
     const imported=processed[date]===url;
